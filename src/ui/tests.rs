@@ -466,15 +466,17 @@ fn transcript_partial_redraw_matches_a_clean_frame_after_text_changes_and_scroll
         let mut incremental = tiny_skia::Pixmap::new(640, 360).unwrap();
         let mut mask = tiny_skia::Mask::new(640, 360).unwrap();
         let mut previous = Vec::new();
-        for (index, (content, offset)) in [
-            ("То есть, когда у нас дробь в", 0.0),
-            ("Больше 0, но меньше единицы.", 0.0),
-            ("То есть, когда у нас дробь в", 13.25),
-            ("First line wraps across the available width. То есть, когда у нас дробь в", 27.5),
-            ("Больше 0, но меньше единицы.", 4.75),
+        for (index, (start, speaker, content, offset, provisional)) in [
+            (7928.0, None, "То есть, когда у нас дробь в", 0.0, false),
+            (7932.0, Some("Спикер 1"), "То есть, когда у нас дробь в", 0.0, false),
+            (7934.0, None, "То есть, когда у нас дробь в", 0.0, false),
+            (7934.0, None, "Больше 0, но меньше единицы.", 0.0, true),
+            (7934.0, None, "Больше 0, но меньше единицы.", 13.25, true),
+            (7934.0, None, "First line wraps across the available width. То есть, когда у нас дробь в", 27.5, true),
+            (7934.0, None, "Больше 0, но меньше единицы.", 4.75, false),
         ].into_iter().enumerate() {
             renderer.reset(bounds);
-            let mut element = views::transcript_text(content, index % 2 == 0);
+            let mut element = views::transcript_row(start, speaker, content, provisional);
             let mut tree = Tree::new(element.as_widget());
             let node = element.as_widget_mut().layout(&mut tree, &renderer, &layout::Limits::new(Size::ZERO, Size::new(230.0, 300.0)))
                 .move_to(Point::new(40.25, 45.5));

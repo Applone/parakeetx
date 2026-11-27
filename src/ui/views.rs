@@ -65,9 +65,12 @@ fn processing_name(kind: crate::engine::JobKind) -> &'static str {
     }
 }
 
-pub(super) fn transcript_text<'a>(content: impl Into<std::borrow::Cow<'a, str>>, provisional: bool) -> Element<'a, Message> {
+pub(super) fn transcript_row<'a>(start: f64, speaker: Option<&'a str>, content: impl Into<std::borrow::Cow<'a, str>>, provisional: bool) -> Element<'a, Message> {
     let content = content.into();
     let mut hasher = std::hash::DefaultHasher::new();
+    let time = timestamp(start);
+    time.hash(&mut hasher);
+    speaker.hash(&mut hasher);
     content.hash(&mut hasher);
     provisional.hash(&mut hasher);
     let key = hasher.finish();
@@ -76,7 +79,9 @@ pub(super) fn transcript_text<'a>(content: impl Into<std::borrow::Cow<'a, str>>,
     let marker = iced::Color::from_rgba((key >> 32) as u32 as f32 / u32::MAX as f32, key as u32 as f32 / u32::MAX as f32, 0.0, 0.0);
     let body = text(content).size(16).line_height(1.5);
     let body = if provisional { body.style(style::muted) } else { body };
-    container(body)
+    let mut header = row![muted(time).font(Font::MONOSPACE).size(12)].spacing(14);
+    if let Some(speaker) = speaker { header = header.push(text(speaker).size(12).style(style::accent)); }
+    container(column![header, body].spacing(8))
         .padding([2, 4]).width(Fill).style(move |_| widget::container::Style::default().background(marker)).into()
 }
 
@@ -349,18 +354,11 @@ impl App {
         let skip = if filtering { 0 } else { matches.len().saturating_sub(200) };
         if skip > 0 { rows = rows.push(muted("Earlier text is available in Library.")); }
         for segment in matches.into_iter().skip(skip) {
-            let header = row![
-                muted(timestamp(segment.start)).font(Font::MONOSPACE).size(12),
-                text(segment.speaker.as_deref().unwrap_or("")).size(12).style(style::accent),
-            ].spacing(14);
-            rows = rows.push(column![container(header).padding([0, 4]), transcript_text(segment.text.as_str(), false)].spacing(6));
+            rows = rows.push(transcript_row(segment.start, segment.speaker.as_deref(), segment.text.as_str(), false));
         }
         if let Some(first) = provisional.first() {
             let hypothesis = provisional.iter().map(|word| word.text.as_str()).collect::<Vec<_>>().join(" ");
-            rows = rows.push(column![
-                container(muted(timestamp(first.start)).font(Font::MONOSPACE).size(12)).padding([0, 4]),
-                transcript_text(hypothesis, true),
-            ].spacing(6));
+            rows = rows.push(transcript_row(first.start, None, hypothesis, true));
         }
         let scroll = scroll(rows.padding([4, 0])).id(id).height(Fill);
         if filtering {
