@@ -22,6 +22,11 @@ fn main() {
     };
     let sdk = checked(Command::new("xcrun").args(["--sdk", "macosx", "--show-sdk-path"]));
     let clang = checked(Command::new("xcrun").args(["--find", "clang"]));
+    // The static ONNX Runtime's CoreML code needs Clang's availability-check
+    // builtin, which can be missing from the Rust link under thin LTO.
+    let runtime_dir = checked(Command::new(&clang).arg("-print-runtime-dir"));
+    println!("cargo:rustc-link-search=native={runtime_dir}");
+    println!("cargo:rustc-link-lib=static=clang_rt.osx");
     let out = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR is missing"));
     let object = out.join("screencapturekit.o");
     checked(Command::new(clang).args([
