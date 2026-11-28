@@ -36,9 +36,10 @@ pub struct Vad {
 }
 
 impl Vad {
-pub fn load(path: &Path) -> Result<Self> {
+    pub fn load(path: &Path) -> Result<Self> {
         ensure!(path.is_file(), "Download the Silero voice-activity model in Settings first");
-        let session = Session::builder()?
+        let environment = crate::onnx_environment()?;
+        let session = Session::builder(&environment)?
             .with_optimization_level(GraphOptimizationLevel::Level3).map_err(|error| anyhow::anyhow!(error.to_string()))?
             .with_intra_threads(1).map_err(|error| anyhow::anyhow!(error.to_string()))?
             .commit_from_file(path)

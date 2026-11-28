@@ -45,9 +45,11 @@ impl Transcriber {
                 let _ = use_gpu;
                 // TDT alternates encoder and token decoding. Let idle ONNX workers sleep
                 // instead of burning CPU while another graph (or capture) is running.
-                let config = ExecutionConfig::new().with_custom_configure(|builder| {
-                    Ok(builder.with_intra_op_spinning(false)?.with_inter_op_spinning(false)?)
-                });
+                let config = ExecutionConfig::new()
+                    .with_environment(crate::onnx_environment()?)
+                    .with_custom_configure(|builder| {
+                        Ok(builder.with_intra_op_spinning(false)?.with_inter_op_spinning(false)?)
+                    });
                 let encoder = config.clone().with_execution_provider(provider).with_intra_threads(threads.clamp(1, 128));
                 // The joint graph runs for every token; a single CPU thread avoids scheduling overhead.
                 let joint = config.with_intra_threads(1);

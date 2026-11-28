@@ -17,14 +17,14 @@ runs:
           dnf install -y gcc gcc-c++ make clang clang-devel cmake pkgconf-pkg-config \
             pulseaudio-libs-devel dbus-devel libxkbcommon-devel libX11-devel \
             wayland-devel python3.12 python3.12-pip curl-minimal ca-certificates \
-            binutils desktop-file-utils
+            binutils desktop-file-utils unzip
           ln -sf /usr/bin/python3.12 /usr/local/bin/python
           ln -sf /usr/bin/python3.12 /usr/local/bin/python3
         else
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
             build-essential clang cmake pkg-config libpulse-dev libdbus-1-dev \
-            libxkbcommon-dev libx11-dev libwayland-dev desktop-file-utils
+            libxkbcommon-dev libx11-dev libwayland-dev desktop-file-utils unzip
         fi
     - name: Check macOS build tools
       if: runner.os == 'macOS'
@@ -52,20 +52,20 @@ runs:
         # The ort-sys static distribution needs newer glibc and libstdc++ than
         # AlmaLinux 9. Microsoft's shared CPU build supports our API 24 baseline.
         runtime_version=1.24.4
-        runtime_sha256=3a211fbea252c1e66290658f1b735b772056149f28321e71c308942cdb54b747
-        runtime_distribution="onnxruntime-linux-x64-$runtime_version"
-        runtime_archive="$ORT_CACHE_DIR/$runtime_distribution.tgz"
-        runtime_directory="$ORT_CACHE_DIR/$runtime_distribution"
-        mkdir -p "$ORT_CACHE_DIR"
+        runtime_sha256=4b978d5065b85e7004b6c6f60ca494bd978fbe6836cbf0a0b52d82b61ab99638
+        package="microsoft.ml.onnxruntime.$runtime_version.nupkg"
+        runtime_archive="$ORT_CACHE_DIR/$package"
+        runtime_directory="$ORT_CACHE_DIR/onnxruntime-linux-x64-$runtime_version"
+        mkdir -p "$runtime_directory/lib"
         if [ ! -f "$runtime_archive" ]; then
           curl --fail --location --retry 3 --connect-timeout 10 --max-time 120 \
-            "https://github.com/microsoft/onnxruntime/releases/download/v$runtime_version/$runtime_distribution.tgz" \
+            "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$runtime_version/$package" \
             --output "$runtime_archive"
         fi
         echo "$runtime_sha256  $runtime_archive" | sha256sum --check
-        if [ ! -f "$runtime_directory/lib/libonnxruntime.so" ]; then
-          tar -xzf "$runtime_archive" -C "$ORT_CACHE_DIR"
-        fi
+        unzip -jo "$runtime_archive" 'runtimes/linux-x64/native/*.so' -d "$runtime_directory/lib"
+        unzip -jo "$runtime_archive" LICENSE ThirdPartyNotices.txt -d "$runtime_directory"
+        ln -sf libonnxruntime.so "$runtime_directory/lib/libonnxruntime.so.1"
         echo "ORT_LIB_LOCATION=$runtime_directory/lib" >> "$GITHUB_ENV"
         echo 'ORT_PREFER_DYNAMIC_LINK=1' >> "$GITHUB_ENV"
     - name: Cache Rust dependencies
