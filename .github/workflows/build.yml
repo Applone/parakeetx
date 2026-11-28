@@ -59,7 +59,14 @@ jobs:
       - name: Lint Rust
         run: cargo clippy --locked --target "$BUILD_TARGET" --profile "$BUILD_PROFILE" --all-targets -- -D warnings
       - name: Run Rust tests
-        run: cargo test --locked --target "$BUILD_TARGET" --profile "$BUILD_PROFILE" --all-targets
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            # Cargo can run test executables from outside the profile output directory.
+            output_profile="$BUILD_PROFILE"
+            if [ "$output_profile" = dev ]; then output_profile=debug; fi
+            export PATH="$PWD/target/$BUILD_TARGET/$output_profile:$PATH"
+          fi
+          cargo test --locked --target "$BUILD_TARGET" --profile "$BUILD_PROFILE" --all-targets
       - name: Run Python worker tests
         run: python -m unittest discover -s python -p 'test_*.py' -v
       - name: Test packaging checks

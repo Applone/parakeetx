@@ -8,7 +8,7 @@ Write clean, direct code. Remove unused code and assets, avoid unnecessary funct
 
 ## Commands and prerequisites
 
-This is a single Rust 2024 package, with a Rust 1.88 minimum. Run commands from the repository root. `Cargo.lock` is committed; CI uses `--locked`.
+This is a single Rust 2024 package, with a Rust 1.92 minimum. Run commands from the repository root. `Cargo.lock` is committed; CI uses `--locked`.
 
 ```sh
 cargo run --locked                                  # Desktop application
