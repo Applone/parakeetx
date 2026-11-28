@@ -143,10 +143,23 @@ mod tests {
 
     #[test]
     fn captures_bounded_diagnostics_from_both_pipes_and_reports_failure() {
-        let output = run(&mut python("import sys;sys.stdout.write('a'*200000);sys.stderr.write('b'*200000)"), &AtomicBool::new(false), Duration::from_secs(5), "Install").unwrap();
+        // Python startup can be slow when the Windows runner is busy.
+        let timeout = Duration::from_secs(30);
+        let cancel = AtomicBool::new(false);
+        let output = run(
+            &mut python("import sys;sys.stdout.write('a'*200000);sys.stderr.write('b'*200000)"),
+            &cancel,
+            timeout,
+            "Install",
+        ).unwrap();
         assert!(output.len() <= 32 * 1024 + 2);
         assert!(output.contains('a') && output.contains('b'));
-        let error = run(&mut python("import sys;sys.stderr.write('installation failed');sys.exit(1)"), &AtomicBool::new(false), Duration::from_secs(5), "Install").unwrap_err();
+        let error = run(
+            &mut python("import sys;sys.stderr.write('installation failed');sys.exit(1)"),
+            &cancel,
+            timeout,
+            "Install",
+        ).unwrap_err();
         assert!(error.to_string().contains("installation failed"));
     }
 
