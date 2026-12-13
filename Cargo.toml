@@ -26,9 +26,9 @@ ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "
 parakeet-rs = { version = "=0.4.4", default-features = false, features = ["cpu", "api-24"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-rfd = "0.17.2"
+rfd = "0.18.0"
 rubato = "0.16.2"
-rusqlite = { version = "0.40.2", features = ["bundled"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11.0"
